@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* تحسينات بسيطة */
+html, body { height: 100%; }
+table { border-collapse: separate; border-spacing: 0; }
