@@ -1,0 +1,42 @@
+name: Build Frontend & Zip
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install frontend dependencies
+        run: |
+          cd resources/js   # أو المسار الذي فيه واجهتك
+          npm install
+
+      - name: Build frontend
+        run: |
+          cd resources/js
+          npm run build
+
+      - name: Prepare ZIP
+        run: |
+          mkdir build_zip
+          cp -r public/build/* build_zip/
+          zip -r SmartEdu-Frontend.zip build_zip
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartEdu-Frontend
+          path: SmartEdu-Frontend.zip
