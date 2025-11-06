@@ -1,42 +1,62 @@
-name: Build Frontend & Zip
-
+# .github/workflows/build.yml
+name: build-smart-school
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repo
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, pdo_mysql, curl, openssl, json
+
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Install frontend dependencies
-        run: |
-          cd resources/js   # أو المسار الذي فيه واجهتك
-          npm install
+      - name: Composer install
+        run: composer install --no-dev --optimize-autoloader
 
       - name: Build frontend
         run: |
-          cd resources/js
+          npm ci
           npm run build
 
-      - name: Prepare ZIP
+      - name: Generate app key if missing
         run: |
-          mkdir build_zip
-          cp -r public/build/* build_zip/
-          zip -r SmartEdu-Frontend.zip build_zip
+          if ! grep -q "APP_KEY=base64" .env 2>/dev/null; then
+            cp .env .env.ci || cp .env.example .env
+            php artisan key:generate
+          fi
 
-      - name: Upload ZIP artifact
+      - name: Cache optimize
+        run: |
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
+
+      - name: Prepare artifact
+        run: |
+          mkdir artifact
+          rsync -a \
+            --exclude=".git" \
+            --exclude="node_modules" \
+            --exclude=".github" \
+            --exclude=".vscode" \
+            ./ artifact/
+          cd artifact && zip -r ../smart-school-build.zip . -q
+
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SmartEdu-Frontend
-          path: SmartEdu-Frontend.zip
+          name: smart-school-build
+          path: smart-school-build.zip
